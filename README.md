@@ -102,21 +102,49 @@ The interface should make the decision understandable without making the person 
 
 ## Example
 
-An agent is cleaning up a codebase and finds files that appear unused. Some may be loaded dynamically.
-
-**Situation**  
-Several files have no obvious references. Removing them without checking could break runtime behavior.
-
-**Task**  
-Clean up the project without breaking the application.
-
-**Actions**
-
-| Option | Approach | Trade-off |
-|---|---|---|
-| **A — Delete** | Remove the candidate files now. | Fast, but risks deleting dynamically loaded files. |
-| **B — Archive** | Move candidates out of the active project. | More reversible, but paths may still be dependencies. |
-| **C — Inspect first** | Check imports, configuration, and runtime references. | Takes longer, but reduces uncertainty before changing files. |
+Situation: The backend can store notifications, but the frontend cannot receive them instantly.
+Task: Implement live notification delivery.
+Actions:
+Option
+Implementation
+A — SSE
+FastAPI StreamingResponse + React EventSource
+B — WebSockets
+FastAPI WebSocket endpoint + connection manager + React WebSocket client
+C — Polling
+HTTP endpoint + React polling hook
+Results:
+Each option explains:
+Which files need modification.
+What functions and endpoints need creation.
+What existing code can be reused.
+Implementation complexity.
+Performance implications.
+Potential bugs and limitations.
+The developer selects an option and the agent continues coding.
+A — SSE
+🟢 Benefits:
+Fast notification delivery.
+Fewer repeated HTTP requests.
+Native browser reconnection support.
+🔴 Defects:
+One-way communication only.
+Long-lived connection management.
+Authentication limitations with native EventSource.
+B — WebSockets
+🟢 Benefits:
+Two-way communication.
+Supports future interactive features.
+🔴 Defects:
+More connection-management complexity.
+Potential scaling difficulties across multiple backend instances.
+C — Polling
+🟢 Benefits:
+Simple implementation.
+Easy debugging and deployment.
+🔴 Defects:
+Delayed notifications.
+Repeated unnecessary HTTP requests.
 
 The person chooses an option. Timestone returns that exact choice to the agent. The agent checks that it is still applicable, then continues.
 
