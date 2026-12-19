@@ -100,53 +100,78 @@ A person can inspect an option, understand its consequences, choose an action, a
 
 The interface should make the decision understandable without making the person read the agent's entire internal trace.
 
-## Example
+## Example: a code-level implementation decision
 
-Situation: The backend can store notifications, but the frontend cannot receive them instantly.
-Task: Implement live notification delivery.
-Actions:
-Option
-Implementation
-A — SSE
-FastAPI StreamingResponse + React EventSource
-B — WebSockets
-FastAPI WebSocket endpoint + connection manager + React WebSocket client
-C — Polling
-HTTP endpoint + React polling hook
-Results:
-Each option explains:
-Which files need modification.
-What functions and endpoints need creation.
-What existing code can be reused.
-Implementation complexity.
-Performance implications.
-Potential bugs and limitations.
-The developer selects an option and the agent continues coding.
-A — SSE
-🟢 Benefits:
-Fast notification delivery.
-Fewer repeated HTTP requests.
-Native browser reconnection support.
-🔴 Defects:
-One-way communication only.
-Long-lived connection management.
-Authentication limitations with native EventSource.
-B — WebSockets
-🟢 Benefits:
-Two-way communication.
-Supports future interactive features.
-🔴 Defects:
-More connection-management complexity.
-Potential scaling difficulties across multiple backend instances.
-C — Polling
-🟢 Benefits:
-Simple implementation.
-Easy debugging and deployment.
-🔴 Defects:
-Delayed notifications.
-Repeated unnecessary HTTP requests.
+Imagine you ask your coding agent:
 
-The person chooses an option. Timestone returns that exact choice to the agent. The agent checks that it is still applicable, then continues.
+> Add live notifications when a user receives a new message.
+
+The agent inspects the repository and finds a **FastAPI backend**, a **React frontend**, and an existing `Notification` SQLAlchemy model. It discovers that notifications are stored in PostgreSQL, but the browser has no way to receive new ones immediately.
+
+The agent needs to choose how the backend will deliver new notifications to the frontend. Timestone pauses the agent and presents the decision.
+
+### Situation
+
+The backend can store notifications, but the frontend cannot receive them instantly. The current application uses FastAPI, React, and PostgreSQL.
+
+### Task
+
+Implement live notification delivery using the existing stack.
+
+### Actions
+
+| Option | Implementation approach |
+|---|---|
+| **A — Server-Sent Events (SSE)** | FastAPI `StreamingResponse` endpoint + React `EventSource` client |
+| **B — WebSockets** | FastAPI WebSocket endpoint + connection manager + React WebSocket client |
+| **C — Polling** | HTTP endpoint + React polling hook |
+
+### Results — What happens if this option is chosen?
+
+#### A — Server-Sent Events (SSE)
+
+**Benefits**
+- The server can push notifications to the browser over a single long-lived HTTP connection.
+- Updates arrive quickly without repeated polling requests.
+- The browser's native `EventSource` supports automatic reconnection in common disconnect scenarios.
+
+**Defects and risks**
+- Communication is one-way. If the feature later needs frequent two-way real-time interaction, SSE may no longer be sufficient.
+- Long-lived connections need appropriate proxy and server timeout settings.
+- Authentication needs attention because the browser's native `EventSource` API does not support arbitrary request headers.
+
+#### B — WebSockets
+
+**Benefits**
+- A persistent, two-way connection lets the server send notifications and the client send real-time messages over the same channel.
+- It leaves room for future interactive features such as live presence, acknowledgements, or collaborative updates.
+
+**Defects and risks**
+- The application must manage connection state, disconnects, reconnection, and stale connections.
+- If the backend runs multiple workers or instances, keeping connections only in process memory can cause delivery gaps.
+- A shared broker or coordination mechanism may be needed as the application scales.
+
+#### C — Polling
+
+**Benefits**
+- Uses ordinary HTTP requests and is straightforward to deploy, inspect, test, and debug.
+- Avoids maintaining persistent connections.
+- Can work with the application's existing request and authentication flow.
+
+**Defects and risks**
+- Notifications only appear after the next polling request, so delivery is not truly immediate.
+- Short polling intervals create repeated requests even when there are no new notifications.
+- Longer polling intervals reduce load but make updates feel slower.
+
+### Human decision
+
+The developer compares the consequences and chooses **A — SSE**. They add:
+
+> Use the existing authentication approach. Keep this limited to notification delivery; don't add another infrastructure service.
+
+Timestone returns the selected action and note to the agent. The agent checks that the choice is still applicable, then resumes coding.
+
+**The distinction matters:** Actions describe the available implementation paths. Results explain what is likely to happen after choosing each path — the benefits, defects, trade-offs, and risks. The file-by-file implementation plan comes after the human's decision, when the agent resumes coding.
 
 ## What Timestone is — and is not
 
