@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/timestone-sticker.png" alt="Timestone visual — a figure examining possible paths" width="520">
+  <img src="timestone-sticker.png" alt="Timestone visual — a figure examining possible paths" width="520">
 </p>
 
 <h1 align="center">TIMESTONE</h1>
